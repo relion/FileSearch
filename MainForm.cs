@@ -251,6 +251,7 @@ namespace FileSearch
             list.ColumnClick += (s, e) => SortBy(e.Column);
             list.DoubleClick += (s, e) => OpenSelected();
             list.KeyDown += List_KeyDown;
+            list.ItemDrag += (s, e) => DragSelectedOut();
             list.ContextMenuStrip = BuildContextMenu();
             split.Panel2.Controls.Add(list);
         }
@@ -716,6 +717,12 @@ namespace FileSearch
 
         void List_RetrieveVirtualItem(object sender, RetrieveVirtualItemEventArgs e)
         {
+            // The ListView can briefly ask for a row that was just removed: give it an empty one.
+            if (e.ItemIndex < 0 || e.ItemIndex >= results.Count)
+            {
+                e.Item = new ListViewItem(new[] { "", "", "", "" });
+                return;
+            }
             var r = results[e.ItemIndex];
             var it = new ListViewItem(r.Name, thumbMode ? GetThumb(r) : GetIcon(r));
             it.SubItems.Add(r.IsDir ? "" : FormatSize(r.Size));
@@ -757,6 +764,52 @@ namespace FileSearch
             if (e.Control && e.KeyCode == Keys.C) { CopySelected(true); e.Handled = true; }
             else if (e.Control && e.KeyCode == Keys.A) { SelectAll(); e.Handled = true; }
             else if (e.KeyCode == Keys.Enter) { OpenSelected(); e.Handled = true; }
+        }
+
+        /// <summary>
+        /// Drags the selected files/folders out as a regular file drop, so they can be dropped into
+        /// Explorer, the desktop, an e-mail, an editor, etc. (Explorer decides copy/move like usual:
+        /// Ctrl = copy, Shift = move, Alt = shortcut.)
+        /// </summary>
+        void DragSelectedOut()
+        {
+            var items = Selected().Where(r => r.IsDir ? Directory.Exists(r.FullPath) : File.Exists(r.FullPath)).ToList();
+            if (items.Count == 0) return;
+
+            var data = new DataObject(DataFormats.FileDrop, items.Select(r => r.FullPath).ToArray());
+            var effect = list.DoDragDrop(data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+            if (effect == DragDropEffects.Copy || effect == DragDropEffects.Link) return;
+
+            // A move: remove the results that are gone. Explorer often moves *after* the drop returns
+            // (and then reports None), so check now and again a few times over the next seconds.
+            // The first check runs after the drag has fully unwound, not inside the ItemDrag handler.
+            BeginInvoke(new Action(() => RemoveMissing(items)));
+            var delays = new Queue<int>(new[] { 500, 1500, 4000 });
+            var timer = new System.Windows.Forms.Timer { Interval = delays.Dequeue() };
+            timer.Tick += (s, e) =>
+            {
+                RemoveMissing(items);
+                if (delays.Count == 0 || items.Count == 0) { timer.Stop(); timer.Dispose(); }
+                else timer.Interval = delays.Dequeue();
+            };
+            timer.Start();
+        }
+
+        /// <summary>Removes from the results those of <paramref name="candidates"/> that no longer exist on disk.</summary>
+        void RemoveMissing(List<ResultItem> candidates)
+        {
+            var gone = new HashSet<ResultItem>(candidates.Where(r => !(r.IsDir ? Directory.Exists(r.FullPath) : File.Exists(r.FullPath))));
+            if (gone.Count == 0) return;
+            candidates.RemoveAll(gone.Contains);
+
+            // Order matters in a virtual ListView: clear the selection while the old indexes are
+            // still valid, then shrink the list, then repaint.
+            list.SelectedIndices.Clear();
+            results.RemoveAll(gone.Contains);
+            list.VirtualListSize = results.Count;
+            list.Invalidate();
+            lblItems.Text = $"{results.Count:N0} items";
+            lblStatus.Text = gone.Count == 1 ? "Moved: " + gone.First().Name : $"Moved {gone.Count} items";
         }
 
         void OpenSelected()
