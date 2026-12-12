@@ -1,0 +1,28 @@
+# Build output
+bin/
+obj/
+publish/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.pdb
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+
+# NuGet
+*.nupkg
+packages/
+
+# Windows
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# Logs / temp
+*.log
+*.tmp
