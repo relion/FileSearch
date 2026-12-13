@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -38,7 +38,7 @@ namespace FileSearch
         public bool SearchSystem;
         public bool CaseSensitive;
         public bool UseRegex;
-        public bool SearchDocuments = true;   // look inside .doc/.docx for "Containing text"
+        public bool SearchDocuments = true;   // look inside .doc/.docx/.pdf for "Containing text"
 
         public bool UseExclude;
         public List<string> ExcludePatterns = new List<string>();
@@ -141,6 +141,20 @@ namespace FileSearch
         readonly SearchCriteria c;
         readonly List<Regex> nameMatchers = new List<Regex>();
         readonly Func<string, bool> textMatch;
+        readonly Regex privateUseMatch;
+        readonly bool ignoreNiqqud;   // search text has no niqqud: ignore niqqud in documents
+
+        static bool IsNiqqud(char ch) => ch >= 0x0591 && ch <= 0x05C7 && ch != 0x05BE && ch != 0x05C0 && ch != 0x05C3 && ch != 0x05C6;
+
+        static string StripNiqqud(string s)
+        {
+            int i = 0;
+            while (i < s.Length && !IsNiqqud(s[i])) i++;
+            if (i == s.Length) return s;
+            var sb = new StringBuilder(s.Length);
+            foreach (char ch in s) if (!IsNiqqud(ch)) sb.Append(ch);
+            return sb.ToString();
+        }
         readonly int overlap;
         readonly bool hasText;
         readonly FolderExcluder excluder;
@@ -173,6 +187,7 @@ namespace FileSearch
             hasText = !string.IsNullOrEmpty(c.ContainingText);
             if (hasText)
             {
+                ignoreNiqqud = !c.ContainingText.Any(IsNiqqud);
                 if (c.UseRegex)
                 {
                     var rx = MakeRegex(c.ContainingText,
@@ -187,6 +202,13 @@ namespace FileSearch
                     var cmp = c.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
                     textMatch = s => s.IndexOf(t, cmp) >= 0;
                     overlap = t.Length - 1;
+
+                    // Same text, but every letter may also be a private-use character (broken PDF fonts).
+                    var sb = new StringBuilder();
+                    foreach (char ch in t)
+                        sb.Append(char.IsLetter(ch) ? "(?:" + Regex.Escape(ch.ToString()) + "|[-])" : Regex.Escape(ch.ToString()));
+                    privateUseMatch = new Regex(sb.ToString(),
+                        (c.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase) | RegexOptions.CultureInvariant);
                 }
             }
 
@@ -327,10 +349,15 @@ namespace FileSearch
             if (c.SearchDocuments)
             {
                 string ext = Path.GetExtension(path);
-                if (DocumentText.IsDocx(ext) || DocumentText.IsDoc(ext))
+                if (DocumentText.IsDocument(ext))
                 {
-                    var text = DocumentText.Extract(path);
-                    return text != null && textMatch(text);
+                    var text = DocumentText.Extract(path, ct);
+                    if (text == null) return false;
+                    if (ignoreNiqqud) text = StripNiqqud(text);
+                    if (textMatch(text)) return true;
+                    // PDF fonts that map letters to private-use characters (see PdfText).
+                    return privateUseMatch != null && DocumentText.IsPdf(ext) &&
+                           PdfText.HasPrivateUse(text) && privateUseMatch.IsMatch(text);
                 }
             }
 

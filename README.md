@@ -35,6 +35,10 @@ If the exe is moved, the path is updated the next time the program starts.
 
 ## Notes
 - Text search detects the encoding: BOM / UTF-8 / Windows-1255 (Hebrew). Other binary files (zip, pdf, …) are skipped.
-- **Word files**: "Containing text" also searches inside `.docx` (and `.docm`, `.dotx`) and `.doc` (Word 97-2003), including headers, footers and footnotes. No Word or library needed (`DocumentText.cs`, `WordBinary.cs`). Can be turned off in Advanced Options → "Search inside Word files". Word 6/95 and password-protected files are skipped.
+- **Documents**: "Containing text" also searches inside:
+  - `.docx` (and `.docm`, `.dotx`) and `.doc` (Word 97-2003), including headers, footers and footnotes. No Word or library needed (`DocumentText.cs`, `WordBinary.cs`). Word 6/95 and password-protected files are skipped.
+  - `.pdf`, using [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0). Hebrew that a PDF stores in visual (reversed) order is still found, and so is text in fonts that map a letter to a private-use character (common with the David font, where נ is lost). Scanned PDFs (images only) have no text to search.
+  - When the search text has no niqqud, niqqud in the document is ignored ("הרחק" finds "הַרְחֵק").
+  - Can be turned off in Advanced Options → "Search inside doc, docx and pdf files".
 - "Case sensitive" applies to the contained text; file name matching is always case-insensitive.
 - Settings and history are saved in `%APPDATA%\FileSearch\settings.json`.

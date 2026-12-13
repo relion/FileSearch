@@ -220,7 +220,7 @@ namespace FileSearch
             chkSystem = Put(pnlAdv, Chk("Search system folders"), 0, 42);
             chkCase = Put(pnlAdv, Chk("Case sensitive"), 0, 62);
             chkRegex = Put(pnlAdv, Chk("Use Regex syntax"), 0, 82);
-            chkDocs = Put(pnlAdv, Chk("Search inside Word files (doc, docx)"), 0, 102);
+            chkDocs = Put(pnlAdv, Chk("Search inside doc, docx and pdf files"), 0, 102);
 
             foreach (var cb in new[] { chkDate, chkSize, chkType, chkExclude, chkAdvanced })
                 cb.CheckedChanged += (s, e) => LayoutOptions();

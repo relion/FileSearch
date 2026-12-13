@@ -3,11 +3,12 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Xml;
 
 namespace FileSearch
 {
-    /// <summary>Extracts the plain text of Word documents so "Containing text" can search inside them.</summary>
+    /// <summary>Extracts the plain text of Word and PDF documents so "Containing text" can search inside them.</summary>
     public static class DocumentText
     {
         public static bool IsDocx(string ext) =>
@@ -20,14 +21,19 @@ namespace FileSearch
             ext.Equals(".doc", StringComparison.OrdinalIgnoreCase) ||
             ext.Equals(".dot", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Text of a .doc/.docx file, or null when it is not a Word file or cannot be read.</summary>
-        public static string Extract(string path)
+        public static bool IsPdf(string ext) => ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsDocument(string ext) => IsDocx(ext) || IsDoc(ext) || IsPdf(ext);
+
+        /// <summary>Text of a .doc/.docx/.pdf file, or null when it is not one or cannot be read.</summary>
+        public static string Extract(string path, CancellationToken ct = default)
         {
             string ext = Path.GetExtension(path);
             try
             {
                 if (IsDocx(ext)) return Docx(path);
                 if (IsDoc(ext)) return WordBinary.ExtractText(path);
+                if (IsPdf(ext)) return PdfText.Extract(path, ct);
             }
             catch { /* corrupt, encrypted or locked file */ }
             return null;
