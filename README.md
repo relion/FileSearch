@@ -34,6 +34,7 @@ It is written under `HKCU\Software\Classes` (current user only, no administrator
 If the exe is moved, the path is updated the next time the program starts.
 
 ## Notes
-- Text search detects the encoding: BOM / UTF-8 / Windows-1255 (Hebrew). Binary files (zip, docx, pdf) are skipped.
+- Text search detects the encoding: BOM / UTF-8 / Windows-1255 (Hebrew). Other binary files (zip, pdf, …) are skipped.
+- **Word files**: "Containing text" also searches inside `.docx` (and `.docm`, `.dotx`) and `.doc` (Word 97-2003), including headers, footers and footnotes. No Word or library needed (`DocumentText.cs`, `WordBinary.cs`). Can be turned off in Advanced Options → "Search inside Word files". Word 6/95 and password-protected files are skipped.
 - "Case sensitive" applies to the contained text; file name matching is always case-insensitive.
 - Settings and history are saved in `%APPDATA%\FileSearch\settings.json`.

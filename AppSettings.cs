@@ -29,6 +29,7 @@ namespace FileSearch
         public bool SearchSystem { get; set; }
         public bool CaseSensitive { get; set; }
         public bool UseRegex { get; set; }
+        public bool SearchDocuments { get; set; } = true;
 
         public int WindowWidth { get; set; }
         public int WindowHeight { get; set; }

@@ -38,6 +38,7 @@ namespace FileSearch
         public bool SearchSystem;
         public bool CaseSensitive;
         public bool UseRegex;
+        public bool SearchDocuments = true;   // look inside .doc/.docx for "Containing text"
 
         public bool UseExclude;
         public List<string> ExcludePatterns = new List<string>();
@@ -323,6 +324,16 @@ namespace FileSearch
 
         bool FileContains(string path, CancellationToken ct)
         {
+            if (c.SearchDocuments)
+            {
+                string ext = Path.GetExtension(path);
+                if (DocumentText.IsDocx(ext) || DocumentText.IsDoc(ext))
+                {
+                    var text = DocumentText.Extract(path);
+                    return text != null && textMatch(text);
+                }
+            }
+
             try
             {
                 using var fs = new FileStream(path, FileMode.Open, FileAccess.Read,

@@ -44,7 +44,7 @@ namespace FileSearch
         ComboBox cmbName, cmbText, cmbLook, cmbDateKind, cmbSizeMode, cmbType;
         Button btnSearch, btnStop, btnBrowse;
         GroupBox grpOptions;
-        CheckBox chkDate, chkSize, chkType, chkExclude, chkAdvanced, chkSub, chkHidden, chkSystem, chkCase, chkRegex;
+        CheckBox chkDate, chkSize, chkType, chkExclude, chkAdvanced, chkSub, chkHidden, chkSystem, chkCase, chkRegex, chkDocs;
         Panel pnlDate, pnlSize, pnlType, pnlExclude, pnlAdv;
         RadioButton rbMonths, rbDays, rbBetween;
         NumericUpDown numMonths, numDays, numSize;
@@ -214,12 +214,13 @@ namespace FileSearch
 
             // Advanced
             chkAdvanced = Put(G, Chk("Advanced Options"), 8, 0);
-            pnlAdv = Put(G, new Panel(), 14, 0, 234, 104);
+            pnlAdv = Put(G, new Panel(), 14, 0, 234, 124);
             chkSub = Put(pnlAdv, Chk("Search subfolders"), 0, 2);
             chkHidden = Put(pnlAdv, Chk("Search hidden files and folders"), 0, 22);
             chkSystem = Put(pnlAdv, Chk("Search system folders"), 0, 42);
             chkCase = Put(pnlAdv, Chk("Case sensitive"), 0, 62);
             chkRegex = Put(pnlAdv, Chk("Use Regex syntax"), 0, 82);
+            chkDocs = Put(pnlAdv, Chk("Search inside Word files (doc, docx)"), 0, 102);
 
             foreach (var cb in new[] { chkDate, chkSize, chkType, chkExclude, chkAdvanced })
                 cb.CheckedChanged += (s, e) => LayoutOptions();
@@ -487,6 +488,7 @@ namespace FileSearch
             chkSystem.Checked = settings.SearchSystem;
             chkCase.Checked = settings.CaseSensitive;
             chkRegex.Checked = settings.UseRegex;
+            chkDocs.Checked = settings.SearchDocuments;
             LayoutOptions();
 
             if (settings.ViewMode == "Thumbnails") SetViewMode(View.LargeIcon, true);
@@ -508,6 +510,7 @@ namespace FileSearch
             settings.SearchSystem = chkSystem.Checked;
             settings.CaseSensitive = chkCase.Checked;
             settings.UseRegex = chkRegex.Checked;
+            settings.SearchDocuments = chkDocs.Checked;
             settings.ViewMode = thumbMode ? "Thumbnails" : list.View.ToString();
             settings.ShowToolbar = toolStrip.Visible;
             settings.ShowStatusBar = statusStrip.Visible;
@@ -593,6 +596,7 @@ namespace FileSearch
                 SearchSystem = chkSystem.Checked,
                 CaseSensitive = chkCase.Checked,
                 UseRegex = chkRegex.Checked,
+                SearchDocuments = chkDocs.Checked,
                 UseExclude = chkExclude.Checked,
                 ExcludePatterns = txtExclude.Lines.ToList(),
             };
